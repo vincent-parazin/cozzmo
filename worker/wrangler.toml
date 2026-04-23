@@ -1,0 +1,11 @@
+name = "cozzmo-api"
+main = "src/index.ts"
+compatibility_date = "2024-01-01"
+account_id = "380d41c458bee92e9ea7ebbb44d3b127"
+
+[vars]
+SUPABASE_URL = "https://otyqbilejhrobngmgksl.supabase.co"
+
+# Secrets (set via wrangler secret put):
+# SUPABASE_SERVICE_ROLE_KEY
+# SUPABASE_JWT_SECRET

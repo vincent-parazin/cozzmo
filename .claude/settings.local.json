@@ -1,0 +1,42 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npx create-expo-app@latest . --template blank-typescript)",
+      "Bash(npm --version)",
+      "Bash(/opt/homebrew/bin/brew list *)",
+      "Bash(brew install *)",
+      "Bash(/opt/homebrew/bin/brew install *)",
+      "Bash(curl -fsSL https://nodejs.org/dist/v22.14.0/node-v22.14.0-darwin-arm64.tar.gz -o /tmp/node.tar.gz)",
+      "Read(//private/tmp/**)",
+      "Bash(tar -xzf node.tar.gz)",
+      "Bash(export PATH=\"/tmp/node-v22.14.0-darwin-arm64/bin:$PATH\")",
+      "Bash(npx --version)",
+      "Bash(mv /Users/vin.parazin/Desktop/Cozzmo/.claude /tmp/.claude_backup)",
+      "Bash(mv /Users/vin.parazin/Desktop/Cozzmo/.DS_Store /tmp/.DS_Store_backup)",
+      "Bash(mv /tmp/.claude_backup /Users/vin.parazin/Desktop/Cozzmo/.claude)",
+      "Bash(mv /tmp/.DS_Store_backup /Users/vin.parazin/Desktop/Cozzmo/.DS_Store)",
+      "Bash(npx expo *)",
+      "Bash(npm install *)",
+      "Bash(node -e \"const pkg = require\\('/Users/vin.parazin/Desktop/Cozzmo/package.json'\\); console.log\\(JSON.stringify\\(Object.keys\\(pkg.dependencies\\), null, 2\\)\\)\")",
+      "Bash(npx tsc *)",
+      "Bash(command -v npm)",
+      "Bash(/usr/bin/env node *)",
+      "Bash(mdfind -name \"node\" -onlyin /usr/local)",
+      "Bash(mdfind -name \"npm\" -onlyin /usr/local)",
+      "Bash(env)",
+      "Bash(\"/Users/vin.parazin/Library/Application Support/Claude/claude-code/2.1.111/claude.app/Contents/MacOS/claude\" --version)",
+      "Bash('/Applications/Adobe Photoshop 2026/Adobe Photoshop 2026.app/Contents/MacOS/node' --version)",
+      "Bash('/Applications/Adobe Photoshop 2026/Adobe Photoshop 2026.app/Contents/MacOS/node' -e 'console.log\\(process.execPath\\)')",
+      "Bash('/Applications/Adobe Photoshop 2026/Adobe Photoshop 2026.app/Contents/MacOS/node' -e 'const path = require\\('\\\\''path'\\\\''\\); console.log\\(path.join\\(path.dirname\\(process.execPath\\), '\\\\''npm'\\\\''\\)\\)')",
+      "Bash('/Applications/Adobe Photoshop 2026/Adobe Photoshop 2026.app/Contents/MacOS/node' -e ' *)",
+      "Bash('/Applications/Adobe Photoshop 2026/Adobe Photoshop 2026.app/Contents/MacOS/node' -e 'require\\('\\\\''corepack'\\\\''\\)')",
+      "Bash(ln -sf '/Applications/Adobe Photoshop 2026/Adobe Photoshop 2026.app/Contents/MacOS/node' /tmp/node)",
+      "Bash(/tmp/node --version)",
+      "Bash(cat)",
+      "Bash(chmod +x /tmp/npm_wrapper.sh)",
+      "Read(//tmp/**)",
+      "Bash(tar xzf *)",
+      "Bash('/Applications/Adobe Photoshop 2026/Adobe Photoshop 2026.app/Contents/MacOS/node' /Users/vin.parazin/Desktop/Cozzmo/node_modules/typescript/bin/tsc --noEmit)"
+    ]
+  }
+}
