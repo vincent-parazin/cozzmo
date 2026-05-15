@@ -47,6 +47,9 @@ export interface Deal {
   current_redemptions: number;
   image_url: string | null;
   terms: string | null;
+  valid_days: number[];    // 0=Sun,1=Mon,...,6=Sat
+  valid_start_time: string; // "HH:MM:SS"
+  valid_end_time: string;   // "HH:MM:SS"
   created_at: string;
   updated_at: string;
   // Joined data
@@ -133,7 +136,7 @@ export type AuthStackParamList = {
 export type StudentTabParamList = {
   Deals: undefined;
   Map: undefined;
-  CheckIn: undefined;
+  Pass: undefined;
   Feed: undefined;
   Profile: undefined;
 };

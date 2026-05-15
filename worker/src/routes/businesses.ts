@@ -10,6 +10,32 @@ export async function handleBusinesses(
   const supabase = getSupabaseAdmin(env)
   const method = request.method
 
+  // POST /businesses - create business profile
+  if (method === 'POST' && !subPath) {
+    if (!userId) return errorResponse('Unauthorized', 401)
+
+    const { data: existing } = await supabase
+      .from('businesses')
+      .select('id')
+      .eq('owner_id', userId)
+      .maybeSingle()
+
+    if (existing) return errorResponse('Business profile already exists', 400)
+
+    const body = await request.json() as Record<string, unknown>
+    delete body['owner_id']
+    delete body['is_verified']
+
+    const { data, error } = await supabase
+      .from('businesses')
+      .insert({ ...body, owner_id: userId })
+      .select()
+      .single()
+
+    if (error) return errorResponse(error.message)
+    return jsonResponse(data, 201)
+  }
+
   // GET /businesses - list all businesses
   if (method === 'GET' && !subPath) {
     const { data, error } = await supabase

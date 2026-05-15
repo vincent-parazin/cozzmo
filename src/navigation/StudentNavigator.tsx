@@ -5,7 +5,7 @@ import { StudentTabParamList } from '../types';
 import { Colors } from '../constants/colors';
 import HomeScreen from '../screens/student/HomeScreen';
 import MapScreen from '../screens/student/MapScreen';
-import CheckInScreen from '../screens/student/CheckInScreen';
+import PassScreen from '../screens/student/PassScreen';
 import FeedScreen from '../screens/student/FeedScreen';
 import ProfileScreen from '../screens/student/ProfileScreen';
 
@@ -15,7 +15,7 @@ function TabIcon({ label, focused }: { label: string; focused: boolean }) {
   const icons: Record<string, string> = {
     Deals: '🏷️',
     Map: '🗺️',
-    CheckIn: '📍',
+    Pass: '🎫',
     Feed: '📸',
     Profile: '👤',
   };
@@ -60,11 +60,7 @@ export default function StudentNavigator() {
     >
       <Tab.Screen name="Deals" component={HomeScreen} options={{ title: 'Deals' }} />
       <Tab.Screen name="Map" component={MapScreen} options={{ title: 'Map' }} />
-      <Tab.Screen
-        name="CheckIn"
-        component={CheckInScreen}
-        options={{ title: 'Check In' }}
-      />
+      <Tab.Screen name="Pass" component={PassScreen} options={{ title: 'My Pass', headerShown: false }} />
       <Tab.Screen name="Feed" component={FeedScreen} options={{ title: 'Feed' }} />
       <Tab.Screen name="Profile" component={ProfileScreen} options={{ title: 'Profile' }} />
     </Tab.Navigator>

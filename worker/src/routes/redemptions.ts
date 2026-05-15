@@ -1,10 +1,24 @@
 import { Env, getSupabaseAdmin } from '../lib/supabase'
 import { jsonResponse, errorResponse } from '../lib/cors'
 
-function generateScanCode(): string {
-  const array = new Uint8Array(16)
-  crypto.getRandomValues(array)
-  return Array.from(array, (b) => b.toString(16).padStart(2, '0')).join('')
+const DAY_MAP: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 }
+
+function getCurrentCentralTime(): { day: number; time: string } {
+  const now = new Date()
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Chicago',
+    weekday: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).formatToParts(now)
+
+  const get = (type: string) => parts.find(p => p.type === type)?.value ?? ''
+  const hour = get('hour') === '24' ? '00' : get('hour')
+  return {
+    day: DAY_MAP[get('weekday')] ?? 0,
+    time: `${hour}:${get('minute')}`,
+  }
 }
 
 export async function handleRedemptions(
@@ -18,106 +32,87 @@ export async function handleRedemptions(
   const supabase = getSupabaseAdmin(env)
   const method = request.method
 
-  // POST /redemptions/generate - student generates QR code for a deal
-  if (method === 'POST' && subPath === 'generate') {
-    const body = await request.json() as { deal_id: string }
-    const { deal_id } = body
-
-    if (!deal_id) return errorResponse('deal_id is required')
-
-    // Verify deal exists and is active
-    const { data: deal, error: dealErr } = await supabase
-      .from('deals')
-      .select('id, title, business_id, max_redemptions_per_user')
-      .eq('id', deal_id)
-      .eq('is_active', true)
-      .single()
-
-    if (dealErr || !deal) return errorResponse('Deal not found or inactive', 404)
-
-    // Check if user has already redeemed this deal (if limit set)
-    if (deal.max_redemptions_per_user) {
-      const { count } = await supabase
-        .from('redemptions')
-        .select('id', { count: 'exact', head: true })
-        .eq('deal_id', deal_id)
-        .eq('student_id', userId)
-        .eq('status', 'redeemed')
-
-      if ((count ?? 0) >= deal.max_redemptions_per_user) {
-        return errorResponse('Redemption limit reached for this deal', 400)
-      }
-    }
-
-    const scanCode = generateScanCode()
-    const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString() // 10 minutes
-
-    const { data, error } = await supabase
-      .from('redemptions')
-      .insert({
-        deal_id,
-        student_id: userId,
-        scan_code: scanCode,
-        status: 'pending',
-        expires_at: expiresAt,
-      })
-      .select()
-      .single()
-
-    if (error) return errorResponse(error.message)
-    return jsonResponse({ ...data, scan_code: scanCode }, 201)
-  }
-
-  // POST /redemptions/scan - business scans QR code to redeem
+  // POST /redemptions/scan - business scans student pass QR
   if (method === 'POST' && subPath === 'scan') {
-    const body = await request.json() as { scan_code: string }
-    const { scan_code } = body
+    const body = await request.json() as { student_id: string }
+    const { student_id } = body
 
-    if (!scan_code) return errorResponse('scan_code is required')
+    if (!student_id) return errorResponse('student_id is required')
 
     // Verify the scanner is a business owner
     const { data: business, error: bizErr } = await supabase
       .from('businesses')
-      .select('id')
+      .select('id, name')
       .eq('owner_id', userId)
       .single()
 
     if (bizErr || !business) return errorResponse('Only businesses can scan QR codes', 403)
 
-    // Find the redemption
-    const { data: redemption, error: redErr } = await supabase
-      .from('redemptions')
-      .select('*, deals(business_id, title)')
-      .eq('scan_code', scan_code)
-      .eq('status', 'pending')
+    // Verify student exists
+    const { data: student, error: stuErr } = await supabase
+      .from('profiles')
+      .select('id, full_name')
+      .eq('id', student_id)
+      .eq('role', 'student')
       .single()
 
-    if (redErr || !redemption) return errorResponse('Invalid or already used QR code', 404)
+    if (stuErr || !student) return errorResponse('Student not found', 404)
 
-    // Verify the deal belongs to this business
-    if (redemption.deals?.business_id !== business.id) {
-      return errorResponse('This QR code is not for your business', 403)
+    // Get active deals for this business
+    const { data: deals, error: dealErr } = await supabase
+      .from('deals')
+      .select('id, title, discount_value, deal_type, valid_days, valid_start_time, valid_end_time')
+      .eq('business_id', business.id)
+      .eq('is_active', true)
+
+    if (dealErr) return errorResponse(dealErr.message)
+    if (!deals || deals.length === 0) {
+      return jsonResponse({ success: false, message: 'No active deals for this business' })
     }
 
-    // Check expiry
-    if (new Date(redemption.expires_at) < new Date()) {
-      await supabase
-        .from('redemptions')
-        .update({ status: 'expired' })
-        .eq('id', redemption.id)
-      return errorResponse('QR code has expired', 400)
+    // Find a deal matching current Central Time window
+    const { day: currentDay, time: currentTime } = getCurrentCentralTime()
+    const activeDeal = deals.find(d => {
+      const days = (d.valid_days as number[]) ?? []
+      const start = (d.valid_start_time as string).slice(0, 5)
+      const end = (d.valid_end_time as string).slice(0, 5)
+      return days.includes(currentDay) && currentTime >= start && currentTime <= end
+    })
+
+    if (!activeDeal) {
+      return jsonResponse({ success: false, message: 'No deal is active at this time' })
     }
 
-    // Mark as redeemed
-    const { data, error } = await supabase
+    // Check if student already redeemed this deal
+    const { data: existing } = await supabase
       .from('redemptions')
-      .update({ status: 'redeemed', redeemed_at: new Date().toISOString() })
-      .eq('id', redemption.id)
+      .select('id')
+      .eq('deal_id', activeDeal.id)
+      .eq('student_id', student_id)
+      .maybeSingle()
+
+    if (existing) {
+      return jsonResponse({ success: false, message: 'Student has already redeemed this deal' })
+    }
+
+    // Record the redemption
+    const { data: redemption, error: redErr } = await supabase
+      .from('redemptions')
+      .insert({
+        deal_id: activeDeal.id,
+        student_id,
+        qr_scan_code: student_id,
+        points_earned: 10,
+      })
       .select()
       .single()
 
-    if (error) return errorResponse(error.message)
-    return jsonResponse({ success: true, redemption: data })
+    if (redErr) {
+      if (redErr.code === '23505') return jsonResponse({ success: false, message: 'Already redeemed' })
+      return errorResponse(redErr.message)
+    }
+
+    return jsonResponse({ success: true, deal: activeDeal, student, redemption })
   }
 
   // GET /redemptions/my - student gets their redemption history
@@ -126,13 +121,13 @@ export async function handleRedemptions(
       .from('redemptions')
       .select('*, deals(id, title, description, businesses(id, name))')
       .eq('student_id', userId)
-      .order('created_at', { ascending: false })
+      .order('redeemed_at', { ascending: false })
 
     if (error) return errorResponse(error.message)
     return jsonResponse(data)
   }
 
-  // GET /redemptions/business - business gets all redemptions for their deals
+  // GET /redemptions/business - business gets redemption history for their deals
   if (method === 'GET' && subPath === 'business') {
     const { data: business, error: bizErr } = await supabase
       .from('businesses')
@@ -146,7 +141,7 @@ export async function handleRedemptions(
       .from('redemptions')
       .select('*, deals(id, title), profiles(id, full_name, email)')
       .eq('deals.business_id', business.id)
-      .order('created_at', { ascending: false })
+      .order('redeemed_at', { ascending: false })
 
     if (error) return errorResponse(error.message)
     return jsonResponse(data)
